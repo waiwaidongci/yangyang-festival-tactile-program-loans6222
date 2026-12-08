@@ -1,0 +1,65 @@
+{
+  "feed": "morning-feed",
+  "rows": [
+    {
+      "id": "relief-panel",
+      "types": [
+        "relief"
+      ],
+      "length_cm": 32,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "box-relief-panel"
+    },
+    {
+      "id": "woven-grid",
+      "types": [
+        "fiber"
+      ],
+      "length_cm": 32,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "box-woven-grid"
+    },
+    {
+      "id": "wide-buckle",
+      "types": [
+        "fiber"
+      ],
+      "length_cm": 140,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "box-wide-buckle"
+    },
+    {
+      "id": "lost-crate",
+      "types": [
+        "relief"
+      ],
+      "length_cm": 32,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "lost-crate"
+    }
+  ]
+}

@@ -1,0 +1,303 @@
+[
+  {
+    "action": "stage-tactile-replicas",
+    "data": {
+      "feed": "morning-feed",
+      "rows": [
+        {
+          "id": "relief-panel",
+          "types": [
+            "relief"
+          ],
+          "length_cm": 32,
+          "width_cm": 22,
+          "kg": 8,
+          "install_seconds": 120,
+          "destinations": {
+            "estuary": 300
+          },
+          "condition": 4,
+          "crate": "box-relief-panel"
+        },
+        {
+          "id": "woven-grid",
+          "types": [
+            "fiber"
+          ],
+          "length_cm": 32,
+          "width_cm": 22,
+          "kg": 8,
+          "install_seconds": 120,
+          "destinations": {
+            "estuary": 300
+          },
+          "condition": 4,
+          "crate": "box-woven-grid"
+        },
+        {
+          "id": "wide-buckle",
+          "types": [
+            "fiber"
+          ],
+          "length_cm": 140,
+          "width_cm": 22,
+          "kg": 8,
+          "install_seconds": 120,
+          "destinations": {
+            "estuary": 300
+          },
+          "condition": 4,
+          "crate": "box-wide-buckle"
+        },
+        {
+          "id": "lost-crate",
+          "types": [
+            "relief"
+          ],
+          "length_cm": 32,
+          "width_cm": 22,
+          "kg": 8,
+          "install_seconds": 120,
+          "destinations": {
+            "estuary": 300
+          },
+          "condition": 4,
+          "crate": "lost-crate"
+        }
+      ]
+    },
+    "expect": {
+      "accepted": 3
+    }
+  },
+  {
+    "action": "publish-tactile-inventory",
+    "data": {
+      "feed": "morning-feed",
+      "expected_version": 0,
+      "reason": "发布当日整理过的来源目录"
+    },
+    "expect": {
+      "version": 1
+    }
+  },
+  {
+    "action": "record-replica-condition",
+    "data": {
+      "fact_id": "verified-1",
+      "subject": "relief-panel",
+      "recorded_at": 1796679988,
+      "effective_at": 1796679988,
+      "state": {
+        "lendable": true,
+        "condition": 4
+      },
+      "expected_event": 0
+    },
+    "expect": {
+      "event": 1
+    }
+  },
+  {
+    "action": "recommend-tactile-cargo",
+    "data": {
+      "plan_id": "first-match",
+      "known_at": 1796680000,
+      "start_at": 1796680600,
+      "end_at": 1796708800,
+      "stations": [
+        {
+          "station": "textures",
+          "touch_type": "fiber",
+          "surface_cm": 60
+        },
+        {
+          "station": "cabinet",
+          "touch_type": "relief",
+          "surface_cm": 60
+        }
+      ],
+      "destination": "estuary",
+      "truck_cm": 65,
+      "load_kg": 23,
+      "install_seconds": 300,
+      "open_at": 1796681800
+    },
+    "expect": {
+      "status": "recommendations",
+      "version": 1
+    }
+  },
+  {
+    "action": "open-tactile-loan",
+    "data": {
+      "plan_id": "first-match",
+      "option_id": "relief-panel+woven-grid",
+      "handoff": "first-review",
+      "actor": "op-lin",
+      "at": 1796680008
+    },
+    "expect": {
+      "state": "review",
+      "sequence": 1
+    }
+  },
+  {
+    "action": "record-replica-condition",
+    "data": {
+      "fact_id": "changed-2",
+      "subject": "relief-panel",
+      "recorded_at": 1796680020,
+      "effective_at": 1796680020,
+      "state": {
+        "lendable": false,
+        "condition": 2
+      },
+      "expected_event": 1
+    },
+    "expect": {
+      "event": 2
+    }
+  },
+  {
+    "action": "recheck-proposal",
+    "data": {
+      "plan_id": "first-match",
+      "option_id": "relief-panel+woven-grid",
+      "known_at": 1796680023
+    },
+    "expect": {
+      "validity": "no_longer_recommended"
+    }
+  },
+  {
+    "action": "review-tactile-loan",
+    "data": {
+      "handoff": "first-review",
+      "expected_sequence": 1,
+      "action": "approve",
+      "actor": "op-mira",
+      "at": 1796680025,
+      "note": "复核本地状态和候选承诺"
+    },
+    "error": 409
+  },
+  {
+    "action": "recommend-tactile-cargo",
+    "data": {
+      "plan_id": "blocked-match",
+      "known_at": 1796680026,
+      "start_at": 1796680600,
+      "end_at": 1796708800,
+      "stations": [
+        {
+          "station": "textures",
+          "touch_type": "fiber",
+          "surface_cm": 60
+        },
+        {
+          "station": "cabinet",
+          "touch_type": "relief",
+          "surface_cm": 60
+        }
+      ],
+      "destination": "estuary",
+      "truck_cm": 65,
+      "load_kg": 23,
+      "install_seconds": 300,
+      "open_at": 1796681800
+    },
+    "expect": {
+      "status": "no_match"
+    }
+  },
+  {
+    "action": "record-replica-condition",
+    "data": {
+      "fact_id": "restored-3",
+      "subject": "relief-panel",
+      "recorded_at": 1796680045,
+      "effective_at": 1796680045,
+      "state": {
+        "lendable": true,
+        "condition": 4
+      },
+      "expected_event": 2
+    },
+    "expect": {
+      "event": 3
+    }
+  },
+  {
+    "action": "recommend-tactile-cargo",
+    "data": {
+      "plan_id": "fresh-match",
+      "known_at": 1796680050,
+      "start_at": 1796680600,
+      "end_at": 1796708800,
+      "stations": [
+        {
+          "station": "textures",
+          "touch_type": "fiber",
+          "surface_cm": 60
+        },
+        {
+          "station": "cabinet",
+          "touch_type": "relief",
+          "surface_cm": 60
+        }
+      ],
+      "destination": "estuary",
+      "truck_cm": 65,
+      "load_kg": 23,
+      "install_seconds": 300,
+      "open_at": 1796681800
+    },
+    "expect": {
+      "status": "recommendations"
+    }
+  },
+  {
+    "action": "open-tactile-loan",
+    "data": {
+      "plan_id": "fresh-match",
+      "option_id": "relief-panel+woven-grid",
+      "handoff": "fresh-review",
+      "actor": "op-lin",
+      "at": 1796680051
+    },
+    "expect": {
+      "state": "review"
+    }
+  },
+  {
+    "action": "review-tactile-loan",
+    "data": {
+      "handoff": "fresh-review",
+      "expected_sequence": 1,
+      "action": "approve",
+      "actor": "op-mira",
+      "at": 1796680052,
+      "note": "复核本地状态和候选承诺"
+    },
+    "expect": {
+      "state": "approved",
+      "sequence": 2
+    }
+  },
+  {
+    "action": "review-tactile-loan",
+    "data": {
+      "handoff": "fresh-review",
+      "expected_sequence": 2,
+      "action": "complete",
+      "actor": "op-mira",
+      "at": 1796708800,
+      "note": "核对交接结果，完结本单"
+    },
+    "expect": {
+      "state": "completed",
+      "sequence": 3
+    }
+  }
+]

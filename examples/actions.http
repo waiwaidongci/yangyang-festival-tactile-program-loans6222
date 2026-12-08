@@ -1,0 +1,139 @@
+@base = http://127.0.0.1:19807
+
+GET {{base}}/health
+
+###
+
+GET {{base}}/v1/actions
+
+###
+
+# 1. Expected HTTP 200
+POST {{base}}/v1/actions/stage-tactile-replicas
+Content-Type: application/json
+
+{
+  "feed": "morning-feed",
+  "rows": [
+    {
+      "id": "relief-panel",
+      "types": [
+        "relief"
+      ],
+      "length_cm": 32,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "box-relief-panel"
+    },
+    {
+      "id": "woven-grid",
+      "types": [
+        "fiber"
+      ],
+      "length_cm": 32,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "box-woven-grid"
+    },
+    {
+      "id": "wide-buckle",
+      "types": [
+        "fiber"
+      ],
+      "length_cm": 140,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "box-wide-buckle"
+    },
+    {
+      "id": "lost-crate",
+      "types": [
+        "relief"
+      ],
+      "length_cm": 32,
+      "width_cm": 22,
+      "kg": 8,
+      "install_seconds": 120,
+      "destinations": {
+        "estuary": 300
+      },
+      "condition": 4,
+      "crate": "lost-crate"
+    }
+  ]
+}
+
+###
+
+# 2. Expected HTTP 200
+POST {{base}}/v1/actions/publish-tactile-inventory
+Content-Type: application/json
+
+{
+  "feed": "morning-feed",
+  "expected_version": 0,
+  "reason": "发布当日整理过的来源目录"
+}
+
+###
+
+# 3. Expected HTTP 200
+POST {{base}}/v1/actions/record-replica-condition
+Content-Type: application/json
+
+{
+  "fact_id": "verified-1",
+  "subject": "relief-panel",
+  "recorded_at": 1796679988,
+  "effective_at": 1796679988,
+  "state": {
+    "lendable": true,
+    "condition": 4
+  },
+  "expected_event": 0
+}
+
+###
+
+# 4. Expected HTTP 200
+POST {{base}}/v1/actions/recommend-tactile-cargo
+Content-Type: application/json
+
+{
+  "plan_id": "first-match",
+  "known_at": 1796680000,
+  "start_at": 1796680600,
+  "end_at": 1796708800,
+  "stations": [
+    {
+      "station": "textures",
+      "touch_type": "fiber",
+      "surface_cm": 60
+    },
+    {
+      "station": "cabinet",
+      "touch_type": "relief",
+      "surface_cm": 60
+    }
+  ],
+  "destination": "estuary",
+  "truck_cm": 65,
+  "load_kg": 23,
+  "install_seconds": 300,
+  "open_at": 1796681800
+}
