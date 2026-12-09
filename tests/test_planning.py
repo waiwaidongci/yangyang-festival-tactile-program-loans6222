@@ -27,11 +27,27 @@ class PlannerTests(Workbench):
         self.run_step(5, subject="unused", expected_event=0)
         self.assertEqual(self.run_step(6)["validity"], "current")
 
-    def test_same_state_new_evidence_can_require_refresh(self):
+    def test_equal_value_supplement_keeps_the_saved_proposal_current(self):
         self.start()
         self.run_step(3)
         self.run_step(5, state=self.initial["state"])
+        self.assertEqual(self.run_step(6)["validity"], "current")
+
+    def test_a_real_condition_change_still_requires_refresh(self):
+        self.start()
+        self.run_step(3)
+        # A downgrade that remains lendable changes factual content but keeps the option.
+        downgraded = self.run_step(5, state={"lendable": True, "condition": 2})
+        self.assertEqual(downgraded["event"], 2)
         self.assertEqual(self.run_step(6)["validity"], "evidence_changed")
+        # A further equal-value supplement must not invalidate the saved proposal again.
+        self.run_step(5, fact_id="same-value-3", state={"lendable": True, "condition": 2},
+                      expected_event=2)
+        self.assertEqual(self.run_step(6)["validity"], "evidence_changed")
+        # Once the replica is no longer lendable the option drops out entirely.
+        self.run_step(5, fact_id="held-4", state={"lendable": False, "condition": 2},
+                      expected_event=3)
+        self.assertEqual(self.run_step(6)["validity"], "no_longer_recommended")
 
     def test_capacity_conflicts_require_hard_interval_overlap(self):
         first = [planning.claim("room", 5, 10)]

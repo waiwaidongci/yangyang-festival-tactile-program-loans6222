@@ -10,6 +10,17 @@ STATES = {"review": {"approve": "approved", "reject": "declined", "cancel": "can
           "approved": {"complete": "completed", "cancel": "cancelled"},
           "declined": {}, "cancelled": {}, "completed": {}}
 
+# Recheck outcomes that still permit the saved shipment; every other outcome
+# forces the single withdrawal conclusion before departure.
+CONTINUE_OUTCOMES = {"current", "evidence_changed"}
+WITHDRAW_OUTCOMES = {"no_longer_recommended", "capacity_taken", "window_started"}
+DISPOSAL = {
+    "continue": "keep_claims_and_dispatch_as_approved",
+    "no_longer_recommended": "release_claims_and_replan_before_departure",
+    "capacity_taken": "release_claims_and_negotiate_another_window",
+    "window_started": "hold_departure_and_escalate_for_manual_settlement",
+}
+
 
 def configure(db):
     db.execute("""
@@ -30,6 +41,13 @@ def configure(db):
         CREATE TABLE IF NOT EXISTS work_claims (
             handoff TEXT NOT NULL REFERENCES work_handoffs(id), subject TEXT NOT NULL, start_at INTEGER NOT NULL,
             end_at INTEGER NOT NULL, PRIMARY KEY(handoff, subject, start_at), CHECK(start_at < end_at)
+        )
+    """)
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS work_decisions (
+            handoff TEXT PRIMARY KEY REFERENCES work_handoffs(id), sequence INTEGER NOT NULL,
+            actor TEXT NOT NULL, at INTEGER NOT NULL, note TEXT NOT NULL, validity TEXT NOT NULL,
+            conclusion TEXT NOT NULL, basis TEXT NOT NULL, disposition TEXT NOT NULL
         )
     """)
 
@@ -145,3 +163,70 @@ def conflicts(db, data):
         target = feeds.token(data["subject"], "subject")
         claimed = [item for item in claimed if item["subject"] == target]
     return {"start_at": start, "end_at": end, "claims": claimed}
+
+
+def decision_present(db, row):
+    handoff = get(db, row["handoff"])
+    plan = planning.get(db, handoff["plan_id"])
+    return {"decision": row["handoff"], "handoff": row["handoff"], "sequence": row["sequence"],
+            "actor": row["actor"], "at": row["at"], "note": row["note"], "validity": row["validity"],
+            "conclusion": row["conclusion"], "basis": json.loads(row["basis"]),
+            "disposition": json.loads(row["disposition"]),
+            "plan_id": plan["plan_id"], "option_id": handoff["option_id"]}
+
+
+def adjudicate(db, data, rules):
+    feeds.fields(data, ("handoff", "actor", "at", "note"))
+    identity = feeds.token(data["handoff"], "handoff")
+    actor = feeds.token(data["actor"], "actor")
+    at = feeds.timestamp(data["at"], "at")
+    note = feeds.text(data["note"], "note", 200)
+    current = get(db, identity)
+    if current["state"] != "approved":
+        raise ServiceError(409, "adjudication_unavailable",
+                           "A review decision is only recorded for an approved handoff")
+    plan = planning.get(db, current["plan_id"])
+    if at > plan["start_at"]:
+        raise ServiceError(409, "window_started",
+                           "The shipment window has started; settle the handoff manually")
+    previous = db.execute("SELECT * FROM work_decisions WHERE handoff=?", (identity,)).fetchone()
+    if previous:
+        # Retries must never produce a second decision for the same handoff.
+        if (previous["actor"], previous["at"], previous["note"]) != (actor, at, note):
+            raise ServiceError(409, "decision_conflict",
+                               "This handoff already carries a review decision")
+        return decision_present(db, previous)
+    booked = occupied(db, plan["start_at"], plan["end_at"], identity)
+    validity, candidate = planning.recheck(db, plan, current["option_id"], at, rules, booked)
+    if validity in CONTINUE_OUTCOMES:
+        conclusion = "continue"
+    elif validity in WITHDRAW_OUTCOMES:
+        conclusion = "withdraw"
+    else:
+        # A new feed publication changes the source of truth: no silent verdict.
+        raise ServiceError(409, validity, "Refresh the plan and open a new review before deciding")
+    facts = {subject: event for subject, event in sorted(candidate["facts"].items())}
+    basis = {"validity": validity, "plan_id": plan["plan_id"], "option_id": current["option_id"],
+             "feed_version": plan["version"], "reviewed_at": at, "departure_at": plan["start_at"],
+             "facts": facts, "evidence": candidate["evidence"], "claims": candidate["claims"]}
+    if conclusion == "continue":
+        disposition = {"action": DISPOSAL["continue"], "claims_released": [],
+                       "claims_kept": [claim["subject"] for claim in candidate["claims"]]}
+    else:
+        disposition = {"action": DISPOSAL[validity],
+                       "claims_released": [claim["subject"] for claim in candidate["claims"]],
+                       "claims_kept": []}
+    db.execute("INSERT INTO work_decisions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               (identity, current["sequence"], actor, at, note, validity, conclusion,
+                encode(basis), encode(disposition)))
+    return decision_present(db, db.execute("SELECT * FROM work_decisions WHERE handoff=?",
+                                           (identity,)).fetchone())
+
+
+def decision_detail(db, data):
+    feeds.fields(data, ("handoff",))
+    identity = feeds.token(data["handoff"], "handoff")
+    row = db.execute("SELECT * FROM work_decisions WHERE handoff=?", (identity,)).fetchone()
+    if not row:
+        raise ServiceError(404, "decision_unknown", "No review decision is recorded for this handoff")
+    return decision_present(db, row)

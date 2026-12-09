@@ -53,6 +53,22 @@ def evaluate(db, rules, request, known_at, start, end, bookings):
     return active, options, omissions
 
 
+def cached_evaluate(db, rules, request, known_at, start, end, bookings):
+    """Memoize the combinatorial evaluation for identical concurrent reviews."""
+    from ..evaluation_cache import cache_for_connection
+    cache = cache_for_connection(db)
+    if cache is None:
+        return evaluate(db, rules, request, known_at, start, end, bookings)
+    active = feeds.active(db)
+    key = cache.fingerprint(request, active["version"], operations.watermark(db),
+                            known_at, start, end, bookings)
+
+    def compute():
+        return evaluate(db, rules, request, known_at, start, end, bookings)
+
+    return cache.get_or_compute(key, compute)
+
+
 def get(db, plan_id):
     plan = db.execute("""
         SELECT p.*, s.label AS feed FROM business_plans p JOIN feed_publications s USING(version)
@@ -106,6 +122,38 @@ def selected(plan, option_id):
     raise ServiceError(404, "option_unknown", "Option was not in the recorded plan")
 
 
+def fact_state_at(db, subject, event_number):
+    row = db.execute("SELECT state FROM operation_facts WHERE subject=? AND number=?",
+                     (subject, event_number)).fetchone()
+    return json.loads(row["state"]) if row else None
+
+
+def equivalent_evidence(db, source, refreshed, at, plan):
+    """Compare decisions by their factual content rather than fact event numbers.
+
+    A late supplementary fact that repeats the same state gets a new event
+    number, but the evidence it supports is unchanged. Compare the fact state
+    pinned by the saved recommendation with the fact state live at the review
+    window so an equal-value supplement cannot invalidate a saved recommendation.
+    """
+    if set(source) != set(refreshed):
+        return False
+    for field in ("id", "score", "claims", "evidence"):
+        if source[field] != refreshed[field]:
+            return False
+    recorded, rebuilt = source["facts"], refreshed["facts"]
+    if set(recorded) != set(rebuilt):
+        return False
+    current_facts = operations.snapshot(db, at, plan["start_at"])
+    for subject, event_number in rebuilt.items():
+        live = current_facts.get(subject)
+        if live is None or live.number != event_number:
+            return False
+        if fact_state_at(db, subject, recorded[subject]) != live.state:
+            return False
+    return True
+
+
 def recheck(db, plan, option_id, at, rules, booked):
     source = selected(plan, option_id)
     if at < plan["known_at"]:
@@ -117,20 +165,29 @@ def recheck(db, plan, option_id, at, rules, booked):
     if conflicts(source["claims"], booked):
         return "capacity_taken", source
     query = json.loads(plan["request"])
-    active, options, omissions = evaluate(db, rules, query, at, plan["start_at"], plan["end_at"], booked)
+    active, options, omissions = cached_evaluate(db, rules, query, at, plan["start_at"], plan["end_at"], booked)
     refreshed = next((item for item in options if item["id"] == option_id), None)
     if refreshed is None:
         return "no_longer_recommended", source
-    if refreshed != source:
+    if not equivalent_evidence(db, source, refreshed, at, plan):
         return "evidence_changed", refreshed
     return "current", refreshed
+
+
+def owning_handoff(db, plan_id, option_id):
+    """Return the handoff that currently books this saved option, if any."""
+    row = db.execute("SELECT id FROM work_handoffs WHERE plan_id=? AND option_id=?",
+                     (plan_id, option_id)).fetchone()
+    return row["id"] if row else None
 
 
 def compare(db, data, rules, occupied):
     feeds.fields(data, ("plan_id", "option_id", "known_at"))
     plan = get(db, feeds.token(data["plan_id"], "plan_id"))
     at = feeds.timestamp(data["known_at"], "known_at")
-    busy = occupied(db, plan["start_at"], plan["end_at"])
+    # A saved shipment must not conflict with its own booking when re-reviewed.
+    owner = owning_handoff(db, plan["plan_id"], data["option_id"])
+    busy = occupied(db, plan["start_at"], plan["end_at"], owner)
     validity, candidate = recheck(db, plan, data["option_id"], at, rules, busy)
     return {"plan_id": plan["plan_id"], "version": plan["version"], "validity": validity, "option": candidate}
 

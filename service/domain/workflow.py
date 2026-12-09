@@ -30,6 +30,10 @@ def transition(db, data):
     return handoffs.transition(db, data, rules)
 
 
+def adjudicate(db, data):
+    return handoffs.adjudicate(db, data, rules)
+
+
 ACTIONS = {
     "stage-tactile-replicas": stage,
     "publish-tactile-inventory": feeds.publish,
@@ -37,6 +41,8 @@ ACTIONS = {
     "recommend-tactile-cargo": recommend,
     "open-tactile-loan": handoffs.open_review,
     "review-tactile-loan": transition,
+    "adjudicate-tactile-loan": adjudicate,
+    "inspect-handoff-decision": handoffs.decision_detail,
     "inspect-proposal": planning.inspect,
     "recheck-proposal": recheck,
     "list-proposals": planning.review_queue,
@@ -52,3 +58,21 @@ ACTIONS = {
 }
 
 REPLAY_ACTIONS = set()
+
+# These actions only observe committed state and never mutate the database,
+# so the application serves them from a parallel WAL snapshot read path.
+READONLY_ACTIONS = {
+    "inspect-proposal",
+    "recheck-proposal",
+    "list-proposals",
+    "inspect-handoff",
+    "inspect-handoff-decision",
+    "list-pending-handoffs",
+    "inspect-claimed-slots",
+    "feed-publications",
+    "fact-history",
+    "facts-at",
+    "feed-fact-changes",
+    "compare-live-facts",
+    "inspect-replica-carrier-fit",
+}

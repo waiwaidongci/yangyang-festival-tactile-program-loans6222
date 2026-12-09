@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from service.application import Application
-from service.domain.workflow import ACTIONS, REPLAY_ACTIONS, configure
+from service.domain.workflow import ACTIONS, READONLY_ACTIONS, REPLAY_ACTIONS, configure
 from service.errors import ServiceError
 
 
@@ -15,7 +15,7 @@ class Workbench(unittest.TestCase):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / "work.sqlite3"
-        self.app = Application(self.path, configure, ACTIONS, REPLAY_ACTIONS)
+        self.app = Application(self.path, configure, ACTIONS, REPLAY_ACTIONS, READONLY_ACTIONS)
         self.steps = json.loads((Path(__file__).resolve().parents[1] / "fixtures/demo.json").read_text())
         self.feed = deepcopy(self.steps[0]["data"])
         self.plan = deepcopy(self.steps[3]["data"])
@@ -56,7 +56,7 @@ class MainWorkflowTests(Workbench):
         self.start()
         candidate = self.run_step(3)
         self.run_step(4)
-        restored = Application(self.path, configure, ACTIONS, REPLAY_ACTIONS)
+        restored = Application(self.path, configure, ACTIONS, REPLAY_ACTIONS, READONLY_ACTIONS)
         proposal = restored.dispatch("inspect-proposal", {"plan_id": candidate["plan_id"]})[0]
         shown = restored.dispatch("inspect-handoff", {"handoff": "first-review"})[0]
         self.assertEqual(proposal["options"], candidate["options"])

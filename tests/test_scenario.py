@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from service.application import Application
-from service.domain.workflow import ACTIONS, configure
+from service.domain.workflow import ACTIONS, READONLY_ACTIONS, configure
 from service.scenario import Step, load_steps, play
 from tests import FIXTURE_DIRECTORY
 
@@ -17,7 +17,7 @@ class OperatorScenario(unittest.TestCase):
         self.path = Path(directory.name) / "scenario.sqlite3"
 
     def test_demo_dispatches_real_domain_actions(self):
-        app = Application(self.path, configure, ACTIONS)
+        app = Application(self.path, configure, ACTIONS, (), READONLY_ACTIONS)
         steps = load_steps(FIXTURE_DIRECTORY / "demo.json")
         results = play(app, steps)
         self.assertGreaterEqual(results["passed"], 5)
@@ -63,7 +63,7 @@ class OperatorScenario(unittest.TestCase):
         self.assertEqual(app.recent_actions(), [])
 
     def test_cli_and_direct_domain_see_same_persisted_state(self):
-        app = Application(self.path, configure, ACTIONS)
+        app = Application(self.path, configure, ACTIONS, (), READONLY_ACTIONS)
         play(app, load_steps(FIXTURE_DIRECTORY / "demo.json"))
         completed = subprocess.run(
             [sys.executable, "-m", "service", "--db", str(self.path), "audit", "--limit", "1"],

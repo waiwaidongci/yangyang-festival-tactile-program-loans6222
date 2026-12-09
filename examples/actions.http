@@ -137,3 +137,38 @@ Content-Type: application/json
   "install_seconds": 300,
   "open_at": 1796681800
 }
+
+###
+
+# 5. Recheck a saved recommendation (read-only; safe to call concurrently)
+POST {{base}}/v1/actions/recheck-proposal
+Content-Type: application/json
+
+{
+  "plan_id": "first-match",
+  "option_id": "relief-panel+woven-grid",
+  "known_at": 1796680023
+}
+
+###
+
+# 6. Record the single continue/withdraw decision for an approved, not-yet-departed handoff
+POST {{base}}/v1/actions/adjudicate-tactile-loan
+Content-Type: application/json
+
+{
+  "handoff": "evening-review",
+  "actor": "op-mira",
+  "at": 1796708750,
+  "note": "晚到补录与已保存托运同值，维持原审批继续执行"
+}
+
+###
+
+# 7. Read back the recorded decision, its approval basis and on-site disposition
+POST {{base}}/v1/actions/inspect-handoff-decision
+Content-Type: application/json
+
+{
+  "handoff": "evening-review"
+}

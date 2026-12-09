@@ -299,5 +299,126 @@
       "state": "completed",
       "sequence": 3
     }
+  },
+  {
+    "action": "recommend-tactile-cargo",
+    "data": {
+      "plan_id": "evening-match",
+      "known_at": 1796708700,
+      "start_at": 1796708800,
+      "end_at": 1796737600,
+      "stations": [
+        {
+          "station": "textures",
+          "touch_type": "fiber",
+          "surface_cm": 60
+        },
+        {
+          "station": "cabinet",
+          "touch_type": "relief",
+          "surface_cm": 60
+        }
+      ],
+      "destination": "estuary",
+      "truck_cm": 65,
+      "load_kg": 23,
+      "install_seconds": 300,
+      "open_at": 1796710000
+    },
+    "expect": {
+      "status": "recommendations"
+    }
+  },
+  {
+    "action": "open-tactile-loan",
+    "data": {
+      "plan_id": "evening-match",
+      "option_id": "relief-panel+woven-grid",
+      "handoff": "evening-review",
+      "actor": "op-lin",
+      "at": 1796708710
+    },
+    "expect": {
+      "state": "review"
+    }
+  },
+  {
+    "action": "review-tactile-loan",
+    "data": {
+      "handoff": "evening-review",
+      "expected_sequence": 1,
+      "action": "approve",
+      "actor": "op-mira",
+      "at": 1796708720,
+      "note": "晚场托运审批通过并占用资源"
+    },
+    "expect": {
+      "state": "approved",
+      "sequence": 2
+    }
+  },
+  {
+    "action": "record-replica-condition",
+    "data": {
+      "fact_id": "late-same-value-4",
+      "subject": "relief-panel",
+      "recorded_at": 1796708730,
+      "effective_at": 1796708730,
+      "state": {
+        "lendable": true,
+        "condition": 4
+      },
+      "expected_event": 3
+    },
+    "expect": {
+      "event": 4
+    }
+  },
+  {
+    "action": "recheck-proposal",
+    "data": {
+      "plan_id": "evening-match",
+      "option_id": "relief-panel+woven-grid",
+      "known_at": 1796708740
+    },
+    "expect": {
+      "validity": "current"
+    }
+  },
+  {
+    "action": "adjudicate-tactile-loan",
+    "data": {
+      "handoff": "evening-review",
+      "actor": "op-mira",
+      "at": 1796708750,
+      "note": "晚到补录与已保存托运同值，维持原审批继续执行"
+    },
+    "expect": {
+      "conclusion": "continue",
+      "validity": "current"
+    }
+  },
+  {
+    "action": "adjudicate-tactile-loan",
+    "data": {
+      "handoff": "evening-review",
+      "actor": "op-mira",
+      "at": 1796708750,
+      "note": "晚到补录与已保存托运同值，维持原审批继续执行"
+    },
+    "expect": {
+      "conclusion": "continue",
+      "validity": "current"
+    }
+  },
+  {
+    "action": "inspect-handoff-decision",
+    "data": {
+      "handoff": "evening-review"
+    },
+    "expect": {
+      "conclusion": "continue",
+      "validity": "current"
+    }
   }
 ]

@@ -37,7 +37,8 @@ service/             业务服务包
   cli.py            argparse 子命令及 JSON 输入
   application.py    事务分发、重试回执和审计记录
   http_api.py       ThreadingHTTPServer 接口与错误响应
-  storage.py        建表、SQLite WAL 和事务管理
+  storage.py        建表、SQLite WAL、事务管理和评估缓存失效
+  evaluation_cache.py  复核组合评估的内容寻址 LRU 缓存与连接注册
   maintenance.py   SQLite 快照与摘要校验命令
   snapshot.py      复制已提交状态并原子发布备份文件
   snapshot_report.py  备份完整性、摘要与表行数
